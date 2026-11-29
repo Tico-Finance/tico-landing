@@ -75,7 +75,7 @@
         ok.hidden = false;
         ok.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }).catch(function () {
-        fail('משהו השתבש בשליחה. אפשר לנסות שוב או לשלוח וואטסאפ ל-050-770-0322');
+        fail('משהו השתבש בשליחה. אפשר לנסות שוב או לשלוח וואטסאפ ל-050-7700-322');
       });
     });
   };
