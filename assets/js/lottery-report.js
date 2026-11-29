@@ -35,6 +35,17 @@
       sizes: SIZES.map(function (s) { return { id: s.id, label: s.label, mainSqm: num('mainSqm' + s.id) }; })
     };
   }
+  // UTM מהכתובת (נשמר ל-session כדי שלא ילך לאיבוד בין עמודים)
+  function utm() {
+    var q = new URLSearchParams(window.location.search), o = {}, stored = {};
+    try { stored = JSON.parse(sessionStorage.getItem('tico_utm') || '{}'); } catch (e) { /* ignore */ }
+    ['source', 'medium', 'campaign', 'content'].forEach(function (k) {
+      var v = q.get('utm_' + k) || stored[k];
+      if (v) o[k] = v;
+    });
+    try { sessionStorage.setItem('tico_utm', JSON.stringify(o)); } catch (e) { /* ignore */ }
+    return o;
+  }
   function setErr(id, msg) { D.getElementById(id).textContent = msg || ''; return !msg; }
   function showBox(msg) { box.textContent = msg; box.style.display = msg ? 'block' : 'none'; }
 
@@ -59,7 +70,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        name: name, phone: phone, email: email, consent: true,
+        name: name, phone: phone, email: email, consent: true, consentVersion: '2026-11-29-v1', utm: utm(),
         website: D.getElementById('repWebsite').value, input: input
       })
     }).then(function (r) {
@@ -72,13 +83,7 @@
       }
       sb.dataset.s = 'ok';
       if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_category: 'form', event_label: 'lottery-report' });
-      // Same CRM path as the other forms on the site (best effort, never blocks the user).
-      try {
-        fetch('/api/smart-lead', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
-          body: JSON.stringify({ full_name: name, phone_number: phone, page_source: 'lottery-report' })
-        }).catch(function () {});
-      } catch (err) { /* ignore */ }
+      // SMART, גיליון הגיבוי והמסד מטופלים בשרת (ליבת הקליטה); אין קריאה נפרדת מהדפדפן.
       form.hidden = true;
       done.textContent = 'הדוח נשלח אל ' + email + '. כדאי לבדוק גם בתיקיית הספאם / קידומי מכירות.';
       done.hidden = false;
