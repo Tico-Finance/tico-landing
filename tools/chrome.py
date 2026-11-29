@@ -5,7 +5,7 @@ Everything here is plain strings so the generated HTML is static and crawlable.
 """
 
 WA_NUMBER = '972507700322'
-PHONE_LABEL = '050-770-0322'
+PHONE_LABEL = '050-7700-322'
 EMAIL = 'tico.z@ticofinance.co.il'
 SITE = 'https://www.ticofinance.co.il'
 
