@@ -1,0 +1,46 @@
+/* Refinance balance-report form: same look as the SmartNPV embedded form it replaces. Scoped to .snpvf so it never leaks into the site. */
+.snpvf{position:relative;font-family:'Heebo',Arial,sans-serif;color:#333;max-width:660px;margin:12px auto;text-align:right}
+.snpvf *{box-sizing:border-box}
+.snpvf .container{padding:25px;border:1px solid #ddd;border-radius:8px;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.1)}
+@media(max-width:600px){.snpvf{margin:0}.snpvf .container{border-radius:0;border:none;box-shadow:none;padding:20px 15px}}
+.snpvf h1{text-align:center;color:#333;margin:0 0 30px;font:700 1.6rem/1.3 'Heebo',Arial,sans-serif}
+.snpvf .form-group{margin-bottom:15px}
+.snpvf label{display:flex;align-items:center;margin-bottom:5px;font-weight:400;justify-content:flex-start;color:#333;font-size:16px}
+.snpvf .required-asterisk{color:#d9534f;font-size:1.1em;vertical-align:middle;margin-right:5px}
+.snpvf input[type=text],.snpvf input[type=tel],.snpvf input[type=email],.snpvf select{width:100%;padding:10px;border:1px solid #ccc;border-radius:4px;font:400 16px 'Heebo',Arial,sans-serif;color:#333;background:#fff;height:auto}
+.snpvf input:focus,.snpvf select:focus{border-color:#007bff;outline:none;box-shadow:0 0 0 2px rgba(0,123,255,.25)}
+.snpvf button[type=submit]{background:#007bff;color:#fff;padding:12px 20px;border:none;border-radius:4px;cursor:pointer;font:400 17px 'Heebo',Arial,sans-serif;width:100%;min-width:0;height:auto;margin-top:20px;transition:background-color .3s,transform .1s;display:flex;align-items:center;justify-content:center;gap:8px}
+.snpvf button[type=submit]:hover{background:#0056b3;transform:translateY(-1px)}
+.snpvf button[type=submit]:disabled{background:#ccc;cursor:not-allowed;transform:none}
+.snpvf .error-message{color:#d9534f;font-size:.9em;margin-top:5px;display:block}
+.snpvf .bank-explanation{display:none;background:#eaf5ff;border-left:5px solid #007bff;padding:10px 15px;margin:10px 0 20px;border-radius:4px;font-size:.95em;color:#333;line-height:1.4;text-align:justify}
+.snpvf .bank-explanation p{margin:0 0 8px}
+.snpvf .text-muted{color:#2f2f2f}
+.snpvf .image-guide-container{display:flex;gap:10px;margin-bottom:15px;flex-wrap:wrap}
+.snpvf .guide-thumbnail img{width:auto;height:60px;border:1px solid #ccc;border-radius:5px;cursor:pointer;transition:transform .2s;display:block}
+.snpvf .guide-thumbnail img:hover{transform:scale(1.05);border-color:#337ab7}
+.snpvf .dropzone{border:2px dashed #a0a0a0;border-radius:8px;padding:25px;min-height:120px;text-align:center;background:#fcfcfc;color:#666;transition:border-color .3s,background-color .3s;cursor:pointer;position:relative;overflow:hidden}
+.snpvf .dropzone:hover,.snpvf .dropzone.dz-over{border-color:#888;background:#f0f0f0}
+.snpvf .dz-message{margin:0;font-size:1.1em;font-weight:500;color:#555;line-height:1.5}
+.snpvf .dropzone.dz-has-files .dz-message{display:none}
+.snpvf .dz-file{display:flex;align-items:center;justify-content:center;gap:8px;word-break:break-all;color:#333}
+.snpvf .dz-remove{background:none;border:0;color:#888;font-size:1.4em;line-height:1;cursor:pointer;padding:0 4px}
+.snpvf .dz-remove:hover{color:#d9534f}
+.snpvf .dz-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.snpvf .loader{display:none;border:3px solid #f3f3f3;border-top:3px solid #3498db;border-radius:50%;width:16px;height:16px;animation:snpvf-spin 1s linear infinite}
+@keyframes snpvf-spin{to{transform:rotate(360deg)}}
+.snpvf .form-message{display:none;margin-top:15px;padding:10px 15px;border-radius:5px;font-weight:700;text-align:center}
+.snpvf .form-message.success{background:#d4edda;color:#155724;border:1px solid #c3e6cb}
+.snpvf .form-message.error{background:#f8d7da;color:#721c24;border:1px solid #f5c6cb}
+.snpvf .response-section{display:none;text-align:center;margin-top:18px;color:#333;line-height:1.6}
+.snpvf .legal-terms-container{margin:25px 0 15px;font-size:.85em;color:#555;line-height:1.5;text-align:justify}
+.snpvf .legal-terms-content{overflow:hidden;position:relative;transition:max-height .3s ease-out;max-height:3.5em}
+.snpvf .legal-terms-content.open{max-height:none}
+.snpvf .legal-terms-fade{position:absolute;bottom:0;left:0;width:100%;height:2.5em;background:linear-gradient(to top,#fff,rgba(255,255,255,0));pointer-events:none}
+.snpvf .legal-terms-content.open .legal-terms-fade{display:none}
+.snpvf .legal-terms-toggle-btn{text-decoration:underline;color:#007bff;background:none;border:none;padding:0;font:700 .85em 'Heebo',Arial,sans-serif;cursor:pointer;display:block;margin-top:5px;min-width:0;height:auto}
+/* image lightbox (replaces SmartNPV's Fancybox) */
+.snpvf-lb{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:20px;direction:ltr}
+.snpvf-lb img{max-width:min(900px,100%);max-height:100%;height:auto;background:#fff;border-radius:4px}
+.snpvf-lb button{position:absolute;background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:44px;height:44px;font-size:26px;line-height:1;cursor:pointer}
+.snpvf-lb .x{top:16px;right:16px}.snpvf-lb .pv{left:16px;top:50%}.snpvf-lb .nx{right:16px;top:50%}

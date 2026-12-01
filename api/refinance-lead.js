@@ -1,4 +1,4 @@
-// Refinance form -> SmartNPV: opens a lead, attaches the balance report to the lead's file, notifies Chico.
+// Refinance form -> SmartNPV: opens a lead, attaches the official bank PDF (balance report) to the lead's file, notifies Chico.
 // Replaces the paid SmartNPV embedded form (Leads_balance_report). The API key stays on the server.
 //
 // Env vars (Vercel -> Settings -> Environment Variables):
@@ -9,8 +9,7 @@
 //   RESEND_API_KEY, NOTIFY_EMAIL, NOTIFY_FROM   optional: e-mail alert for every new lead (skipped when unset)
 
 const ALLOWED_HOSTS = ['ticofinance.co.il', 'www.ticofinance.co.il'];
-const MAX_FILES = 3;
-const MAX_TOTAL_BYTES = 3.1 * 1024 * 1024; // Vercel limits the request body to ~4.5MB, base64 adds a third
+const MAX_BYTES = 3.1 * 1024 * 1024; // Vercel limits the request body to ~4.5MB, base64 adds a third
 
 const hits = new Map();
 const phones = new Map();
@@ -27,29 +26,24 @@ module.exports = async function handler(req, res) {
 
   const body = typeof req.body === 'string' ? safeParse(req.body) : (req.body || {});
   if (body.website) return res.status(200).json({ ok: true }); // honeypot: pretend success
-  const name = String(body.full_name || '').trim().slice(0, 100);
+  const first = String(body.first_name || '').trim().slice(0, 60);
+  const last = String(body.last_name || '').trim().slice(0, 60);
+  const name = (first + ' ' + last).trim();
   const phone = normalizePhone(body.phone_number);
+  const email = String(body.email || '').trim().slice(0, 120);
   const source = String(body.page_source || 'website_refinance').trim().slice(0, 60);
   const bank = String(body.bank || '').trim().slice(0, 40);
-  if (name.length < 2 || !phone) return res.status(400).json({ ok: false, error: 'invalid' });
-  if (!body.consent) return res.status(400).json({ ok: false, error: 'consent' });
+  if (!first || !last || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'invalid' });
 
-  const files = [];
-  let total = 0;
-  for (const f of (Array.isArray(body.files) ? body.files : []).slice(0, MAX_FILES)) {
-    const buf = Buffer.from(String(f && f.data || ''), 'base64');
-    const kind = sniff(buf);
-    if (!kind) return res.status(400).json({ ok: false, error: 'file_type' });
-    total += buf.length;
-    if (total > MAX_TOTAL_BYTES) return res.status(413).json({ ok: false, error: 'file_size' });
-    files.push({ buf, kind, name: cleanName(f.name, kind.ext, files.length + 1) });
-  }
+  // One official bank PDF, required. Photos, Word files and anything else are refused (checked by content, not by name).
+  const f = body.file || {};
+  const buf = Buffer.from(String(f.data || ''), 'base64');
+  if (buf.length < 8 || buf.slice(0, 5).toString('latin1') !== '%PDF-') return res.status(400).json({ ok: false, error: 'file_type' });
+  if (buf.length > MAX_BYTES) return res.status(413).json({ ok: false, error: 'file_size' });
+  const files = [{ buf, kind: { mime: 'application/pdf', ext: 'pdf' }, name: cleanName(f.name, 'pdf', 1) }];
 
   if (seenPhone(phone)) return res.status(200).json({ ok: true, duplicate: true });
 
-  const parts = name.split(/\s+/);
-  const first = parts.shift();
-  const last = parts.join(' ');
   let campaign = process.env.SMART_CAMPAIGN_ID || '';
   try {
     const map = JSON.parse(process.env.SMART_CAMPAIGN_MAP || '{}');
@@ -60,12 +54,13 @@ module.exports = async function handler(req, res) {
   form.set('api_key', key);
   form.set('params[lead]', '1');
   form.set('params[firstname_1]', first);
-  if (last) form.set('params[lastname_1]', last);
+  form.set('params[lastname_1]', last);
+  form.set('params[email_1]', email);
   form.set('params[phone_1]', phone);
   if (process.env.SMART_STATUS_ID) form.set('params[status]', process.env.SMART_STATUS_ID);
   if (campaign) form.set('params[campaign]', campaign);
   form.set('params[note_details]', 'ליד מהאתר - בדיקת מיחזור (' + source + ')' +
-    (bank ? '\nבנק: ' + bank : '') + '\nדוח יתרות: ' + (files.length ? files.length + ' קבצים הועלו לתיק' : 'לא צורף'));
+    (bank ? '\nבנק: ' + bank : '') + '\nמייל: ' + email + '\nדוח יתרות: קובץ PDF רשמי מהבנק הועלה לתיק');
 
   let uuid = '', clientUrl = '';
   try {
@@ -108,16 +103,16 @@ module.exports = async function handler(req, res) {
     } catch (e) { console.error('SmartNPV upload error', e && e.message); }
   }
 
-  await notify({ name, phone, bank, source, sent: files.length, uploaded, clientUrl });
+  await notify({ name, phone, email, bank, source, sent: files.length, uploaded, clientUrl });
   return res.status(200).json({ ok: true, uploaded, sent: files.length });
 };
 
 async function notify(d) {
   const k = process.env.RESEND_API_KEY, to = process.env.NOTIFY_EMAIL;
   if (!k || !to) return;
-  const warn = d.sent && d.uploaded < d.sent ? '\n\n⚠ ' + (d.sent - d.uploaded) + ' קבצים לא נשמרו בתיק, בקשו מהלקוח לשלוח שוב.' : '';
+  const warn = d.uploaded < d.sent ? '\n\n⚠ הקובץ לא נשמר בתיק, בקשו מהלקוח לשלוח שוב.' : '';
   const text = 'ליד חדש מהאתר: ' + d.name + '\nטלפון: ' + d.phone + (d.bank ? '\nבנק: ' + d.bank : '') +
-    '\nדוח יתרות: ' + (d.sent ? d.uploaded + ' מתוך ' + d.sent + ' קבצים בתיק' : 'לא צורף') +
+    '\nמייל: ' + d.email + '\nדוח יתרות: ' + (d.uploaded ? 'PDF בתיק' : 'לא נשמר בתיק') +
     '\nמקור: ' + d.source + (d.clientUrl ? '\n\nלתיק: ' + d.clientUrl : '') + warn;
   try {
     await fetch('https://api.resend.com/emails', {
@@ -129,13 +124,6 @@ async function notify(d) {
   } catch (e) { console.error('notify failed', e && e.message); }
 }
 
-function sniff(b) {
-  if (b.length < 8) return null;
-  if (b.slice(0, 4).toString('latin1') === '%PDF') return { mime: 'application/pdf', ext: 'pdf' };
-  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: 'image/jpeg', ext: 'jpg' };
-  if (b[0] === 0x89 && b.slice(1, 4).toString('latin1') === 'PNG') return { mime: 'image/png', ext: 'png' };
-  return null;
-}
 function cleanName(n, ext, i) {
   const base = String(n || '').replace(/\.[^.]*$/, '').replace(/[^\w֐-׿ .-]/g, '').trim().slice(0, 50);
   return (base || 'balance-report-' + i) + '.' + ext;
