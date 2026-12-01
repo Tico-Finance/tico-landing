@@ -585,7 +585,14 @@ body.dock-on .a11y{bottom:84px}
 .trust{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
 .errbox{display:none;margin-top:10px;color:#b3261e;font-size:14px}
 .formsec .sbm{width:100%}
-.snpv{width:100%;min-height:200px;border:0;display:block;overflow:hidden;margin:6px 0 4px}
+.refi-form{display:grid;gap:16px;margin:6px 0 4px}
+.refi-form .fld input[type=file]{padding:12px 14px;background:#fff}
+.refi-form .fld small.help{color:var(--muted);font-size:13px}
+.refi-form .errbox a{color:inherit;font-weight:700}
+.refi-form .sbm{justify-self:center}
+.refi-done{text-align:center;padding:18px 6px}
+.refi-done h3{margin:0 0 8px;font:900 1.5rem/1.2 var(--f-serif);color:var(--navy)}
+.refi-done p{margin:0 0 14px;color:var(--muted)}
 .alt-wa{display:flex;justify-content:center;margin-top:14px}
 
 /* closing CTA band with portrait */

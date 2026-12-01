@@ -145,7 +145,7 @@
     <div class="form-card">
       <h2>בואו נתחיל</h2>
       <p class="form-sub">30 שניות, בלי עלות ובלי התחייבות</p>
-      <iframe id="embedded-form-iframe" src="https://www.snpv.co.il/public/embedded_pages/Leads_balance_report/preview/d66f08c6-e409-4e59-8c4c-e577273cd516?source=instagram" scrolling="no" frameborder="0" style="width:100%;min-height:200px;border:none;overflow:hidden;"></iframe>
+      <div data-refi-form></div>
     </div>
 
     <!-- 6. Secondary WhatsApp -->
@@ -161,61 +161,8 @@
 
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js"></script>
-
-</div></main>
-<footer class="gfoot">TICO FINANCE · צ'יקו זוויבל, יועץ משכנתאות<br><a href="/privacy.html">מדיניות פרטיות</a> · <a href="/terms.html">תנאי שימוש</a> · <a href="/accessibility.html">הצהרת נגישות</a></footer>
-<script>
-  (function () {
-    var iframe = document.getElementById('embedded-form-iframe');
-    var SENT_KEY = 'check_lead_submit_sent';
-    // A submit swaps the form for a thank-you/upload view; validation messages only add a line or two.
-    var MIN_DELTA_PX = 120;
-    var MIN_DELTA_RATIO = 0.2;
-
-    var touched = false;
-    var sent = false;
-    var baseline = null;   // iframe height at the moment the visitor first interacts
-    var lastHeight = null;
-
-    try { sent = sessionStorage.getItem(SENT_KEY) === '1'; } catch (e) {}
-
-    // Taps inside a cross-origin iframe don't reach this page; focus moving into it does.
-    function markTouched() {
-      if (touched) return;
-      touched = true;
-      baseline = lastHeight; // null until the form has reported its first size
-    }
-    window.addEventListener('blur', function () {
-      setTimeout(function () {
-        if (document.activeElement === iframe) markTouched();
-      }, 0);
-    });
-
-    function sendLeadSubmit() {
-      if (sent) return;
-      sent = true;
-      try { sessionStorage.setItem(SENT_KEY, '1'); } catch (e) {}
-      window.va('event', { name: 'lead_submit' });
-      if (typeof gtag === 'function') gtag('event', 'lead_submit', { event_category: 'lead', event_label: 'instagram_check' });
-    }
-
-    if (typeof iFrameResize !== 'function') return;
-    iFrameResize({
-      log: false,
-      checkOrigin: false,
-      onResized: function (data) {
-        var h = parseInt(data.height, 10);
-        if (!h) return;
-        lastHeight = h;
-        if (!touched || sent) return;
-        if (baseline === null) { baseline = h; return; }
-        var delta = Math.abs(h - baseline);
-        if (delta >= MIN_DELTA_PX || delta / baseline >= MIN_DELTA_RATIO) sendLeadSubmit();
-      }
-    }, '#embedded-form-iframe');
-  })();
-</script>
+<script src="/assets/js/refi-form.js" defer></script>
+<script>window.addEventListener('DOMContentLoaded',function(){var el=document.querySelector('[data-refi-form]');if(el&&window.TicoRefiForm)window.TicoRefiForm.mount(el,{source:'instagram',onDone:function(){try{if(typeof window.va==='function')window.va('event',{name:'lead_submit'});if(typeof gtag==='function')gtag('event','lead_submit',{event_category:'lead',event_label:'instagram_check'});}catch(e){}}});});</script>
 <script src="/assets/js/tico.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>

@@ -8,7 +8,6 @@
   var stage = D.getElementById('stage'), stepTxt = D.getElementById('stepTxt'), barFill = D.getElementById('barFill'), backBtn = D.getElementById('backBtn');
   if (!stage) return;
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPxMs-PTgr2iFpx7M-izBzzm5-UBwpmryeHsSl8LvdRNOVksgrV63PPUyYTRwp76aTZg/exec';
-  var SNPV_URL = 'https://www.snpv.co.il/public/embedded_pages/Leads_balance_report/preview/d66f08c6-e409-4e59-8c4c-e577273cd516?source=website_home_refi';
   var WA = '972507700322';
 
   var S = PT ? {
@@ -135,9 +134,11 @@
     var p = PATHS[st.path]; setProg(total()); save();
     var head = '<h3 class="q">' + S.form + '</h3><ul class="sum">' + p.sum(st.ans).map(function (t) { return '<li>' + I.check + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
     if (p.snpv) {
-      stage.innerHTML = head + '<iframe id="snpv" class="snpv" title="' + esc(p.name) + '" src="' + SNPV_URL + '" scrolling="no" frameborder="0"></iframe>' +
+      stage.innerHTML = head + '<div id="refi-mount"></div>' +
         '<div class="alt-wa"><a class="wbtn" href="' + waHref(p) + '" target="_blank" rel="noopener"><span class="g">' + I.wa + '</span><span>' + p.waLbl + '<small>' + p.waSub + '</small></span></a></div>';
-      focusHead(); loadResizer(); return;
+      focusHead();
+      if (window.TicoRefiForm) window.TicoRefiForm.mount(D.getElementById('refi-mount'), { source: p.src, onDone: clearSave });
+      return;
     }
     stage.innerHTML = head +
       '<form class="form" id="lead" novalidate>' +
@@ -177,25 +178,6 @@
       '<div class="wawrap"><div class="bubble" role="tooltip"><b>' + S.bubble + '</b>' + esc(S.waMsg(p.name, st.ans)) + '</div><a class="wbtn" href="' + waHref(p) + '" target="_blank" rel="noopener"><span class="g">' + I.wa + '</span><span>' + p.waLbl + '<small>' + p.waSub + '</small></span></a></div>' +
       '<div class="sign">' + S.sign + '</div><a class="reflink" href="#refer">' + S.ref + '</a></div>';
     focusHead();
-  }
-
-  /* SNPV embedded form: auto-size, and count a lead when the form swaps to its thank-you view */
-  function loadResizer() {
-    function init() {
-      var iframe = D.getElementById('snpv'); if (!iframe || typeof window.iFrameResize !== 'function') return;
-      var touched = false, sent = false, base = null, last = null;
-      window.addEventListener('blur', function () { setTimeout(function () { if (D.activeElement === iframe && !touched) { touched = true; base = last; } }, 0); });
-      window.iFrameResize({
-        log: false, checkOrigin: false, onResized: function (d) {
-          var h = parseInt(d.height, 10); if (!h) return; last = h;
-          if (!touched || sent) return; if (base === null) { base = h; return; }
-          var delta = Math.abs(h - base);
-          if (delta >= 120 || delta / base >= 0.2) { sent = true; clearSave(); if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_category: 'form', event_label: 'home_refinance_snpv' }); }
-        }
-      }, '#snpv');
-    }
-    if (typeof window.iFrameResize === 'function') { init(); return; }
-    var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js'; sc.onload = init; D.head.appendChild(sc);
   }
 
   backBtn.addEventListener('click', function () { if (st.step <= 1) { renderChoose(); return; } st.step--; renderQ(); });
