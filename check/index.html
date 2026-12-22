@@ -62,7 +62,21 @@
 .g .form-card{ background: white; border: 1.5px solid var(--border); border-radius: 24px; padding: 22px 14px; box-shadow: 0 16px 48px rgba(46,139,87,.08); }
 .g .form-card h2{ font-size: 22px; font-weight: 800; color: var(--green); text-align: center; margin-bottom: 4px; }
 .g .form-card .form-sub{ text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 14px; }
-.g #embedded-form-iframe{ display: block; }
+.g #leadForm{ display:block; position:relative; }
+.g .fld{ margin-bottom:14px; }
+.g .fld label{ display:block; font-size:14px; font-weight:700; margin-bottom:6px; }
+.g .fld input{ width:100%; font:inherit; font-size:16px; padding:13px 14px; border:1.5px solid var(--border); border-radius:12px; background:#fff; color:var(--ink); }
+.g .fld input:focus{ outline:none; border-color:var(--green); box-shadow:0 0 0 3px rgba(46,139,87,.15); }
+.g .err{ color:#b3261e; font-size:13px; min-height:0; margin-top:4px; }
+.g .consent{ display:flex; gap:10px; align-items:flex-start; font-size:13px; color:var(--text-muted); line-height:1.5; margin:4px 0 16px; }
+.g .consent a{ color:var(--green); }
+.g .consent input{ margin-top:3px; flex:0 0 auto; }
+.g .sbm{ width:100%; font:inherit; font-size:17px; font-weight:800; color:#fff; background:var(--green); border:0; border-radius:50px; padding:15px; cursor:pointer; }
+.g .sbm .ld,.g .sbm .ok{ display:none; }
+.g .sbm[data-s="loading"] .l,.g .sbm[data-s="ok"] .l{ display:none; }
+.g .sbm[data-s="loading"] .ld,.g .sbm[data-s="ok"] .ok{ display:inline; }
+.g .sbm[data-s="loading"]{ opacity:.7; pointer-events:none; }
+.g .errbox{ display:none; margin-top:12px; color:#b3261e; font-size:14px; text-align:center; }
 .g .wa-alt{ text-align: center; margin-top: 22px; }
 .g .wa-alt p{ font-size: 14px; color: var(--text-muted); margin-bottom: 8px; }
 .g .wa-btn{ display: inline-flex; align-items: center; gap: 8px; background: white; color: #128C7E; border: 1.5px solid #25D366; font-weight: 700; font-size: 15px; padding: 9px 20px; border-radius: 50px; text-decoration: none; }
@@ -145,7 +159,14 @@
     <div class="form-card">
       <h2>בואו נתחיל</h2>
       <p class="form-sub">30 שניות, בלי עלות ובלי התחייבות</p>
-      <iframe id="embedded-form-iframe" src="https://www.snpv.co.il/public/embedded_pages/Leads_balance_report/preview/d66f08c6-e409-4e59-8c4c-e577273cd516?source=instagram" scrolling="no" frameborder="0" style="width:100%;min-height:200px;border:none;overflow:hidden;"></iframe>
+      <form id="leadForm" novalidate data-source="check-instagram">
+        <div class="fld"><label for="full_name">שם מלא</label><input type="text" id="full_name" autocomplete="name" placeholder="ישראל ישראלי"><div class="err" id="nmE"></div></div>
+        <div class="fld"><label for="phone">מספר טלפון</label><input type="tel" id="phone" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000"><div class="err" id="phE"></div></div>
+        <label class="consent"><input type="checkbox" id="consent"><span>אני מאשר/ת קבלת מידע ממומחי TICO FINANCE בהתאם ל<a href="/privacy.html">מדיניות הפרטיות</a></span></label>
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0;pointer-events:none">
+        <button class="sbm" id="sub" data-s="idle" type="submit"><span class="l">שלחו לי את הבדיקה</span><span class="ld">שולח...</span><span class="ok">נשלח</span></button>
+        <div class="errbox" id="errbox" role="alert"></div>
+      </form>
     </div>
 
     <!-- 6. Secondary WhatsApp -->
@@ -161,61 +182,10 @@
 
 
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js"></script>
-
 </div></main>
 <footer class="gfoot">TICO FINANCE · צ'יקו זוויבל, יועץ משכנתאות<br><a href="/privacy.html">מדיניות פרטיות</a> · <a href="/terms.html">תנאי שימוש</a> · <a href="/accessibility.html">הצהרת נגישות</a></footer>
-<script>
-  (function () {
-    var iframe = document.getElementById('embedded-form-iframe');
-    var SENT_KEY = 'check_lead_submit_sent';
-    // A submit swaps the form for a thank-you/upload view; validation messages only add a line or two.
-    var MIN_DELTA_PX = 120;
-    var MIN_DELTA_RATIO = 0.2;
-
-    var touched = false;
-    var sent = false;
-    var baseline = null;   // iframe height at the moment the visitor first interacts
-    var lastHeight = null;
-
-    try { sent = sessionStorage.getItem(SENT_KEY) === '1'; } catch (e) {}
-
-    // Taps inside a cross-origin iframe don't reach this page; focus moving into it does.
-    function markTouched() {
-      if (touched) return;
-      touched = true;
-      baseline = lastHeight; // null until the form has reported its first size
-    }
-    window.addEventListener('blur', function () {
-      setTimeout(function () {
-        if (document.activeElement === iframe) markTouched();
-      }, 0);
-    });
-
-    function sendLeadSubmit() {
-      if (sent) return;
-      sent = true;
-      try { sessionStorage.setItem(SENT_KEY, '1'); } catch (e) {}
-      window.va('event', { name: 'lead_submit' });
-      if (typeof gtag === 'function') gtag('event', 'lead_submit', { event_category: 'lead', event_label: 'instagram_check' });
-    }
-
-    if (typeof iFrameResize !== 'function') return;
-    iFrameResize({
-      log: false,
-      checkOrigin: false,
-      onResized: function (data) {
-        var h = parseInt(data.height, 10);
-        if (!h) return;
-        lastHeight = h;
-        if (!touched || sent) return;
-        if (baseline === null) { baseline = h; return; }
-        var delta = Math.abs(h - baseline);
-        if (delta >= MIN_DELTA_PX || delta / baseline >= MIN_DELTA_RATIO) sendLeadSubmit();
-      }
-    }, '#embedded-form-iframe');
-  })();
-</script>
+<script src="/assets/js/lead-form.js" defer></script>
+<script>window.addEventListener("load",function(){var f=document.getElementById("leadForm");if(!f)return;var b=document.getElementById("sub");new MutationObserver(function(){if(b.dataset.s==="ok"){try{window.va&&window.va("event",{name:"lead_submit"});}catch(e){}}}).observe(b,{attributes:true,attributeFilter:["data-s"]});});</script>
 <script src="/assets/js/tico.js" defer></script>
 <script defer src="/_vercel/insights/script.js"></script>
 </body>
