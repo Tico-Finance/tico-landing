@@ -95,6 +95,8 @@ async function handler(req, res) {
   const email = String(fields.email || '').trim().slice(0, 120);
   const bank = String(fields.bank || '').trim();
   const source = String(fields.page_source || '').trim().slice(0, 60);
+  const proc = String(fields.process || '').trim().slice(0, 80);
+  const answers = String(fields.answers || '').trim().slice(0, 300);
   const phone = normalizePhone(fields.phone_number);
   if (fields.website) { console.log('smart-report blocked: honeypot filled'); return res.status(200).json({ ok: true }); }
   if (first.length < 2 || last.length < 1 || !phone || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !BANKS.includes(bank)) {
@@ -125,7 +127,7 @@ async function handler(req, res) {
   form.set('params[email_1]', email);
   if (process.env.SMART_STATUS_ID) form.set('params[status]', process.env.SMART_STATUS_ID);
   if (campaign) form.set('params[campaign]', campaign);
-  form.set('params[note_details]', 'ליד מהאתר (' + source + ')\nבנק: ' + bank + '\nדוח יתרות: מצורף כ-PDF');
+  form.set('params[note_details]', 'ליד מהאתר (' + source + ')' + (proc ? '\nמסלול: ' + proc : '') + (answers ? '\nתשובות: ' + answers : '') + '\nבנק: ' + bank + '\nדוח יתרות: מצורף כ-PDF');
 
   try {
     const created = await smartPost('create', form);
