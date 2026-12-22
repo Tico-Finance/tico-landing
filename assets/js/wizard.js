@@ -8,7 +8,6 @@
   var stage = D.getElementById('stage'), stepTxt = D.getElementById('stepTxt'), barFill = D.getElementById('barFill'), backBtn = D.getElementById('backBtn');
   if (!stage) return;
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxPxMs-PTgr2iFpx7M-izBzzm5-UBwpmryeHsSl8LvdRNOVksgrV63PPUyYTRwp76aTZg/exec';
-  var SNPV_URL = 'https://www.snpv.co.il/public/embedded_pages/Leads_balance_report/preview/d66f08c6-e409-4e59-8c4c-e577273cd516?source=website_home_refi';
   var WA = '972507700322';
 
   var S = PT ? {
@@ -134,11 +133,7 @@
   function renderForm() {
     var p = PATHS[st.path]; setProg(total()); save();
     var head = '<h3 class="q">' + S.form + '</h3><ul class="sum">' + p.sum(st.ans).map(function (t) { return '<li>' + I.check + '<span>' + esc(t) + '</span></li>'; }).join('') + '</ul>';
-    if (p.snpv) {
-      stage.innerHTML = head + '<iframe id="snpv" class="snpv" title="' + esc(p.name) + '" src="' + SNPV_URL + '" scrolling="no" frameborder="0"></iframe>' +
-        '<div class="alt-wa"><a class="wbtn" href="' + waHref(p) + '" target="_blank" rel="noopener"><span class="g">' + I.wa + '</span><span>' + p.waLbl + '<small>' + p.waSub + '</small></span></a></div>';
-      focusHead(); loadResizer(); return;
-    }
+    if (p.snpv) { renderReportForm(p, head); return; }
     stage.innerHTML = head +
       '<form class="form" id="lead" novalidate>' +
       '<div class="fld"><label for="nm">' + S.nm + '</label><input id="nm" autocomplete="name" placeholder="' + S.nmPh + '"><div class="err" id="nmE"></div></div>' +
@@ -179,23 +174,55 @@
     focusHead();
   }
 
-  /* SNPV embedded form: auto-size, and count a lead when the form swaps to its thank-you view */
-  function loadResizer() {
-    function init() {
-      var iframe = D.getElementById('snpv'); if (!iframe || typeof window.iFrameResize !== 'function') return;
-      var touched = false, sent = false, base = null, last = null;
-      window.addEventListener('blur', function () { setTimeout(function () { if (D.activeElement === iframe && !touched) { touched = true; base = last; } }, 0); });
-      window.iFrameResize({
-        log: false, checkOrigin: false, onResized: function (d) {
-          var h = parseInt(d.height, 10); if (!h) return; last = h;
-          if (!touched || sent) return; if (base === null) { base = h; return; }
-          var delta = Math.abs(h - base);
-          if (delta >= 120 || delta / base >= 0.2) { sent = true; clearSave(); if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_category: 'form', event_label: 'home_refinance_snpv' }); }
-        }
-      }, '#snpv');
-    }
-    if (typeof window.iFrameResize === 'function') { init(); return; }
-    var sc = D.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js'; sc.onload = init; D.head.appendChild(sc);
+  /* Refinance path: full form with the balance-report PDF. Fields + PDF go to our server (/api/smart-lead-report), which feeds SmartNPV. */
+  function renderReportForm(p, head) {
+    var BANKS = ['לאומי', 'מזרחי טפחות', 'הפועלים', 'דיסקונט', 'ירושלים', 'מרכנתיל', 'הבינלאומי'], MAX = 4 * 1024 * 1024;
+    function fld(id, label, inner, err) { return '<div class="fld"><label for="' + id + '">' + label + '</label>' + inner + '<div class="err" id="' + err + '"></div></div>'; }
+    stage.innerHTML = head + '<form class="form" id="lead" novalidate>' +
+      fld('fn', 'שם פרטי', '<input id="fn" autocomplete="given-name">', 'fnE') +
+      fld('ln', 'שם משפחה', '<input id="ln" autocomplete="family-name">', 'lnE') +
+      fld('ph', 'מספר טלפון', '<input id="ph" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" placeholder="050-0000000">', 'phE') +
+      fld('em', 'כתובת מייל', '<input id="em" type="email" autocomplete="email" dir="ltr" placeholder="name@example.com">', 'emE') +
+      fld('bk', 'הבנק בו מנוהלת המשכנתה', '<select id="bk"><option value="">בחר בנק</option>' + BANKS.map(function (b) { return '<option value="' + b + '">' + b + '</option>'; }).join('') + '</select>', 'bkE') +
+      fld('rp', 'העלאת דוח יתרות', '<input id="rp" type="file" accept="application/pdf,.pdf"><small class="help">קובץ PDF בלבד, עד 4MB</small>', 'flE') +
+      '<label class="consent"><input type="checkbox" id="cs"><span>' + S.consent + '<a href="' + S.privacyHref + '">' + S.privacy + '</a></span></label>' +
+      '<input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none">' +
+      '<button class="sbm" id="sub" data-s="idle" type="submit"><span class="l">שלחו לי את הבדיקה</span><span class="ld"><svg class="spin" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".3"/><path d="M12 3a9 9 0 0 1 9 9"/></svg></span><span class="ok">נשלח</span></button>' +
+      '<div class="errbox" id="errbox" role="alert"></div></form>' +
+      '<div class="alt-wa"><a class="wbtn" href="' + waHref(p) + '" target="_blank" rel="noopener"><span class="g">' + I.wa + '</span><span>' + p.waLbl + '<small>' + p.waSub + '</small></span></a></div>';
+    focusHead();
+    function $(id) { return D.getElementById(id); }
+    function setErr(id, m) { $(id).textContent = m || ''; return !m; }
+    var sb = $('sub'), box = $('errbox');
+    function fail(m) { sb.dataset.s = 'idle'; box.textContent = m; box.style.display = 'block'; }
+    $('lead').addEventListener('submit', function (e) {
+      e.preventDefault(); box.style.display = 'none';
+      var first = $('fn').value.trim(), last = $('ln').value.trim(), raw = $('ph').value.trim(), dg = raw.replace(/[^\d]/g, ''), email = $('em').value.trim(), bank = $('bk').value, f = $('rp').files && $('rp').files[0], ok = true;
+      ok = setErr('fnE', first.length < 2 ? 'כתבו שם פרטי' : '') && ok;
+      ok = setErr('lnE', last.length < 1 ? 'כתבו שם משפחה' : '') && ok;
+      ok = setErr('phE', (/^0\d{8,9}$/.test(dg) || /^972\d{8,9}$/.test(dg)) ? '' : S.ePhone) && ok;
+      ok = setErr('emE', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : 'כתבו כתובת מייל תקינה') && ok;
+      ok = setErr('bkE', bank ? '' : 'בחרו את הבנק בו מנוהלת המשכנתה') && ok;
+      var fm = '';
+      if (!f) fm = 'צרפו את דוח היתרות (קובץ PDF)';
+      else if (!(f.type === 'application/pdf' || /\.pdf$/i.test(f.name))) fm = 'אפשר להעלות קובץ PDF בלבד';
+      else if (f.size > MAX) fm = 'הקובץ גדול מדי. הגודל המרבי הוא 4MB. אפשר לכווץ אותו או להוריד מהבנק מחדש';
+      ok = setErr('flE', fm) && ok;
+      if (ok && !$('cs').checked) { ok = false; fail(S.eCons); }
+      if (!ok) return;
+      sb.dataset.s = 'loading';
+      var trap = $('website');
+      if (trap && trap.value) { sb.dataset.s = 'ok'; setTimeout(function () { renderDone(first); }, reduce ? 0 : 900); return; } // bot: pretend success, send nothing
+      var fields = { first_name: first, last_name: last, phone_number: raw, email: email, bank: bank, page_source: p.src, process: p.name, answers: st.ans.join(' | ') };
+      try { fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', body: JSON.stringify({ full_name: first + ' ' + last, phone_number: raw, page_source: p.src, process: p.name, answers: fields.answers }) }).catch(function () {}); } catch (x) {}
+      fetch('/api/smart-lead-report', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream', 'X-Lead': encodeURIComponent(JSON.stringify(fields)) }, body: f }).then(function (r) {
+        if (r.status === 413) return fail('הקובץ גדול מדי. הגודל המרבי הוא 4MB.');
+        if (r.status === 415) return fail('אפשר להעלות קובץ PDF בלבד.');
+        if (!r.ok) return fail(S.eSend);
+        if (typeof window.gtag === 'function') window.gtag('event', 'generate_lead', { event_category: 'form', event_label: p.src });
+        sb.dataset.s = 'ok'; setTimeout(function () { renderDone(first); }, reduce ? 0 : 900);
+      }, function () { fail(S.eSend); });
+    });
   }
 
   backBtn.addEventListener('click', function () { if (st.step <= 1) { renderChoose(); return; } st.step--; renderQ(); });
