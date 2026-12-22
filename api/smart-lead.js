@@ -7,6 +7,9 @@
 //   SMART_CAMPAIGN_ID      optional default campaign id
 //   SMART_CAMPAIGN_MAP     optional JSON, e.g. {"investors":"12","upgraders":"13"} (by data-source)
 
+// Campaigns that do not depend on the SMART_CAMPAIGN_MAP env var (sensitive, cannot be read back). The env map still wins.
+const BUILTIN_CAMPAIGNS = { 'check-instagram': '1035' }; // SNPV campaign 'רשתות חברתיות - דף check'
+
 const ALLOWED_HOSTS = ['ticofinance.co.il', 'www.ticofinance.co.il'];
 
 // Best-effort abuse limits. Memory is per serverless instance, so this stops casual spam
@@ -85,6 +88,7 @@ module.exports = async function handler(req, res) {
     // the homepage wizard sends home-investors / home-upgraders: reuse the page's campaign
     const key2 = map[source] ? source : source.replace(/^home-/, '');
     if (map[key2]) campaign = String(map[key2]);
+    else if (BUILTIN_CAMPAIGNS[source]) campaign = BUILTIN_CAMPAIGNS[source]; // not in the env map: use the built-in one
   } catch (e) { /* ignore bad map */ }
 
   const form = new URLSearchParams();
