@@ -42,11 +42,10 @@ def wa(text=''):
 
 
 # ---- <head> pieces -------------------------------------------------------------------
-FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-         '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800;900&family=Rubik:wght@500;700;800&family=Frank+Ruhl+Libre:wght@500;700;900&display=swap">')
+FONTS = ''  # fonts are self-hosted: @font-face rules at the top of assets/css/tico.css
 ICONS = ('<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"/><link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png"/>'
          '<link rel="shortcut icon" href="/favicon.ico"/><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"/>')
-CSS_LINK = '<link rel="stylesheet" href="/assets/css/tico.css?v=1">'
+CSS_LINK = '<link rel="stylesheet" href="/assets/css/tico.css?v=2">'
 GA = ('<!-- Google tag (gtag.js) --><script async src="https://www.googletagmanager.com/gtag/js?id=G-G9RC7QMNFJ"></script>'
       '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","G-G9RC7QMNFJ");</script>')
 
@@ -171,7 +170,7 @@ def footer(lang='he', refer_anchor=True):
         copy = '© 2026 TICO FINANCE. Todos os direitos reservados.<br>Consultoria de financiamento imobiliário para brasileiros que compram em Israel.'
         logo = '/assets/img/logo-en.webp'; alt = 'TICO FINANCE'
         dock = ('Conversa gratuita', 'WhatsApp', 'Ligar', '/br/#finder', 'Ações rápidas')
-    cols_html = ''.join(f'<div class="fcol"><h4>{h}</h4>' + ''.join(
+    cols_html = ''.join(f'<div class="fcol"><h3>{h}</h3>' + ''.join(
         f'<a href="{u}"' + (' target="_blank" rel="noopener"' if u.startswith('http') else '') + f'>{t}</a>' for u, t in links) + '</div>' for h, links in cols)
     d_main, d_wa, d_call, d_href, d_aria = dock
     return f'''<div class="page">

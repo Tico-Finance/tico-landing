@@ -98,7 +98,7 @@
     });
     window.addEventListener('resize', function () { if (window.innerWidth > 980 && sheet) closeSheet(); moveTo(active); });
     if (D.fonts && D.fonts.ready) D.fonts.ready.then(function () { moveTo(active); });
-    onScroll();
+    requestAnimationFrame(onScroll);
   }
 
   /* ---------- floating quick actions ---------- */
@@ -116,7 +116,7 @@
   if (dock) {
     var main = $('a.main', dock);
     if (main && !$('#finder') && $('#form')) main.setAttribute('href', '#form');
-    updateDock();
+    requestAnimationFrame(updateDock);
   }
 
   /* ---------- reviews: show the rest ---------- */
